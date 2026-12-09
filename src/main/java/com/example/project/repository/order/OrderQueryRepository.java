@@ -104,7 +104,7 @@ public class OrderQueryRepository {
                 .from(order)
                 .leftJoin(order.orderItems, orderItem)
                 .leftJoin(orderItem.item, item)
-                .where(order.store.id.eq(id))
+                .where(order.store.id.eq(id), notCanceled())
                 .groupBy(Expressions.stringTemplate(
                         "DATE_FORMAT({0}, {1})", order.createdDate, "%Y%m%d"))
                 .fetch();
@@ -119,7 +119,7 @@ public class OrderQueryRepository {
                 .from(order)
                 .leftJoin(order.orderItems, orderItem)
                 .leftJoin(orderItem.item, item)
-                .where(order.store.id.eq(id))
+                .where(order.store.id.eq(id), notCanceled())
                 .groupBy(Expressions.stringTemplate(
                         "DATE_FORMAT({0}, {1})", order.createdDate, "%Y%m"))
                 .fetch();
@@ -134,7 +134,7 @@ public class OrderQueryRepository {
                 .from(order)
                 .leftJoin(order.orderItems, orderItem)
                 .leftJoin(orderItem.item, item)
-                .where(order.store.id.eq(id))
+                .where(order.store.id.eq(id), notCanceled())
                 .groupBy(Expressions.stringTemplate(
                         "DATE_FORMAT({0}, {1})", order.createdDate, "%Y"))
                 .fetch();
@@ -149,9 +149,10 @@ public class OrderQueryRepository {
                 .from(order)
                 .leftJoin(order.orderItems, orderItem)
                 .leftJoin(orderItem.item, item)
+                .where(notCanceled())
                 .groupBy(Expressions.stringTemplate(
                         "DATE_FORMAT({0}, {1})", order.createdDate, "%Y%m%d"))
-                .orderBy(order.createdDate.desc())
+                .orderBy(Expressions.stringTemplate("DATE_FORMAT({0}, {1})", order.createdDate, "%Y%m%d").desc())
                 .limit(7)
                 .fetch();
     }
@@ -165,9 +166,10 @@ public class OrderQueryRepository {
                 .from(order)
                 .leftJoin(order.orderItems, orderItem)
                 .leftJoin(orderItem.item, item)
+                .where(notCanceled())
                 .groupBy(Expressions.stringTemplate(
                         "DATE_FORMAT({0}, {1})", order.createdDate, "%Y%m"))
-                .orderBy(order.createdDate.desc())
+                .orderBy(Expressions.stringTemplate("DATE_FORMAT({0}, {1})", order.createdDate, "%Y%m").desc())
                 .limit(12)
                 .fetch();
     }
@@ -181,10 +183,16 @@ public class OrderQueryRepository {
                 .from(order)
                 .leftJoin(order.orderItems, orderItem)
                 .leftJoin(orderItem.item, item)
+                .where(notCanceled())
                 .groupBy(Expressions.stringTemplate(
                         "DATE_FORMAT({0}, {1})", order.createdDate, "%Y"))
-                .orderBy(order.createdDate.desc())
+                .orderBy(Expressions.stringTemplate("DATE_FORMAT({0}, {1})", order.createdDate, "%Y").desc())
                 .fetch();
+    }
+
+    //취소된 주문은 매출에서 제외
+    private BooleanExpression notCanceled() {
+        return order.status.ne(OrderStatus.CANCEL);
     }
 
     private BooleanExpression userIdEq(Long userId) {

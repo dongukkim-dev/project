@@ -30,8 +30,8 @@ public class OrderResponse {
     public OrderResponse(Order order) {
         this.order_id = order.getId();
         this.name = order.getUser().getName();
-        this.address = order.getUser().getAddress();
-        this.detail = order.getUser().getDetail();
+        this.address = order.getAddress();
+        this.detail = order.getDetail();
         this.orderStatus = order.getStatus();
         this.orderDate = order.getCreatedDate();
         this.orderItems = order.getOrderItems().stream()
