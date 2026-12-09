@@ -1,16 +1,23 @@
-# 음식 배달 주문 서비스 백엔드
+# SpringBoot + Jpa 를 사용한 배달 주문 웹 구현
 
-Java 17과 Spring Boot 3.1.5로 만든 배달 앱 형태의 REST API 서버입니다. 회원, 가게, 메뉴, 장바구니, 주문, 리뷰, 찜, 매출 기능을 제공합니다.
+일반 사용자, 음식점의 상호작용을 통한 배달 및 주문 시스템을 웹으로 구현한 프로젝트입니다.
 
-## 기술 스택
+Java 17과 Spring Boot 3.1.5로 만든 REST API 서버이며, 회원, 가게, 메뉴, 장바구니, 주문, 리뷰, 찜, 매출 기능을 제공합니다.
+
+## 사용한 기술 스택
 
 | 구분 | 사용 기술 |
 |---|---|
+| 프런트엔드 | React |
 | 데이터 | Spring Data JPA, QueryDSL 5, MySQL, H2, p6spy |
 | 인증 | Spring Security, JWT (jjwt 0.9.1), Google OAuth2 |
 | 실시간 알림 | SSE (`SseEmitter`) |
 | 파일 | 로컬 디스크 저장 |
 | API 문서 | springdoc Swagger UI |
+
+## 시스템 구성도
+<img width="900" height="600" alt="시스템 구성도" src="https://github.com/user-attachments/assets/1eef5154-ab83-4760-962e-423aebc7602f" />
+
 
 ## 프로젝트 구조
 
