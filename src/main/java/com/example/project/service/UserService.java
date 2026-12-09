@@ -1,14 +1,17 @@
 package com.example.project.service;
 
 import com.example.project.domain.Grade;
+import com.example.project.domain.Role;
 import com.example.project.domain.User;
 import com.example.project.dto.UpdateUserRequest;
 import com.example.project.dto.signup.SignUpRequest;
 import com.example.project.repository.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,8 +35,16 @@ public class UserService {
                 .gender(request.getGender())
                 .grade(Grade.BRONZE)
                 .point(0)
-                .role(request.getRole())
+                .role(signUpRole(request.getRole()))
                 .build()).getId();
+    }
+
+    //가입으로는 일반 회원과 가맹점만 만들 수 있다. 값이 없으면 일반 회원
+    private Role signUpRole(Role requested) {
+        if (requested == Role.ROLE_ADMIN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "선택할 수 없는 권한입니다.");
+        }
+        return requested == null ? Role.ROLE_USER : requested;
     }
 
     @Transactional
