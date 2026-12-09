@@ -1,6 +1,7 @@
 package com.example.project.config.oauth;
 
 import com.example.project.domain.Grade;
+import com.example.project.domain.Role;
 import com.example.project.domain.User;
 import com.example.project.repository.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,7 @@ public class OAuth2UserCustomService extends DefaultOAuth2UserService {
                         .email(email)
                         .name(name)
                         .grade(Grade.BRONZE) //처음 회원은 브론즈부터 시작
+                        .role(Role.ROLE_USER)
                         .build());
 
         return userRepository.save(user);

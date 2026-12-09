@@ -5,6 +5,7 @@ import com.example.project.dto.cart.CartDto;
 import com.example.project.dto.cart.CartResponse;
 import com.example.project.dto.item.*;
 import com.example.project.service.ItemService;
+import com.example.project.service.StoreService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
@@ -27,6 +28,7 @@ import java.util.List;
 public class ItemApiController {
 
     private final ItemService itemService;
+    private final StoreService storeService;
 
     //store_id 를 받아서 해당 store의 메뉴 추가
     @PostMapping(value = "/api/items/{id}", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.MULTIPART_FORM_DATA_VALUE})
@@ -35,6 +37,7 @@ public class ItemApiController {
             @RequestPart(value = "item") AddItemRequest request,
             @RequestPart(value = "file", required = false) MultipartFile file) {
 
+        storeService.requireOwner(id);
         Item savedItem = itemService.save(id, file, request);
 
         return ResponseEntity.status(HttpStatus.CREATED)

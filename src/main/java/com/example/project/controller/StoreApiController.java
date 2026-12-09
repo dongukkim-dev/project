@@ -40,7 +40,7 @@ public class StoreApiController {
     private final StoreQueryRepository storeQueryRepository;
 
     @PostMapping(value = "/api/store", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.MULTIPART_FORM_DATA_VALUE})
-    public ResponseEntity<Store> addStore(
+    public ResponseEntity<StoreResponse> addStore(
             @RequestPart(value = "store", required = false) AddStoreRequest request,
             @RequestPart(value = "file", required = false) MultipartFile file) {
 
@@ -50,7 +50,7 @@ public class StoreApiController {
         Store savedStore = storeService.save(request, file, email);
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(savedStore);
+                .body(new StoreResponse(savedStore));
     }
 
     @GetMapping("/api/stores")
@@ -119,7 +119,7 @@ public class StoreApiController {
     }
 
     @PutMapping(value = "/api/review/{id}", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.MULTIPART_FORM_DATA_VALUE})
-    public ResponseEntity<Review> updateReview(
+    public ResponseEntity<ReviewResponse> updateReview(
             @PathVariable long id,
             @RequestPart(value = "review") UpdateReviewRequest request,
             @RequestPart(value = "file", required = false) MultipartFile file) {
@@ -127,7 +127,7 @@ public class StoreApiController {
         Review updatedReview = reviewService.update(id, file, request);
 
         return ResponseEntity.ok()
-                .body(updatedReview);
+                .body(new ReviewResponse(updatedReview));
     }
 
     //order_id를 받아서 해당 주문에 대한 리뷰를 삭제

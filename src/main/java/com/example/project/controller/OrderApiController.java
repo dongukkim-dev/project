@@ -9,6 +9,7 @@ import com.example.project.dto.order.OrderResponse;
 import com.example.project.dto.order.OrderSearchCondition;
 import com.example.project.repository.order.SalesSearchCondition;
 import com.example.project.service.OrderService;
+import com.example.project.service.StoreService;
 import com.example.project.util.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class OrderApiController {
 
     private final OrderService orderService;
     private final SseEmitters sseEmitters;
+    private final StoreService storeService;
 
     @PostMapping("/api/orders")
     public ResponseEntity<?> addOrder(@RequestBody OrderRequest request) {
@@ -56,6 +58,7 @@ public class OrderApiController {
     //store_id, orderStatus, user 정보를 통해 목록을 가져와야 함 전용 DTO와 querydsl 코드 만들기
     @GetMapping("/api/orders/{id}")
     public ResponseEntity<List<OrderResponse>> getOrders(@PathVariable("id") long store_id) {
+        storeService.requireOwner(store_id);
         List<Order> orders = orderService.findAllByStore(store_id);
 
         List<OrderResponse> orderResponse = orders.stream()
@@ -80,6 +83,7 @@ public class OrderApiController {
     @GetMapping("/api/sales/{storeId}")
     public ResponseEntity<SalesDto> getSales(@PathVariable("storeId") long id, SalesSearchCondition condition) {
 
+        storeService.requireOwner(id);
         SalesDto sales = orderService.searchSales(id, condition);
 
         return ResponseEntity.ok()

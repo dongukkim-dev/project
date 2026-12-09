@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ public class OrderService {
     private final UserRepository userRepository;
     private final ItemService itemService;
     private final OrderQueryRepository orderQueryRepository;
+    private final StoreService storeService;
 
     /**
      * 주문 - OrderRequest에 있는 정보 (item_id, amount)를 받아서 생성
@@ -94,6 +96,7 @@ public class OrderService {
 
     //관리자 페이지에서 필요한지 회원 페이지에서 필요한지 조건 검색
     public Page<OrderDto> searchOrder(OrderSearchCondition condition, Pageable pageable) {
+        restrictToAllowedOrders(condition);
         return orderQueryRepository.searchOrders(condition, pageable);
     }
 
@@ -119,9 +122,38 @@ public class OrderService {
     @Transactional
     public Order updateStatus(long id, String status) {
         Order order = findById(id);
+        authorizeStatusChange(order, status);
         order.updateStatus(status);
 
         return order;
+    }
+
+    //내 가게면 그 가게의 주문 전체, 아니면 본인 주문만 조회할 수 있다.
+    private void restrictToAllowedOrders(OrderSearchCondition condition) {
+        if (condition.getStoreId() != null && storeService.isOwner(condition.getStoreId())) {
+            return;
+        }
+
+        Long myId = userRepository.findByEmail(SecurityUtil.getCurrentUsername())
+                .orElseThrow(() -> new AccessDeniedException("not authorized"))
+                .getId();
+        if (condition.getUserId() != null && !condition.getUserId().equals(myId)) {
+            throw new AccessDeniedException("not authorized");
+        }
+        condition.setUserId(myId);
+    }
+
+    //상태 변경은 가게 주인만. 주문자는 접수 전(ORDER) 주문의 취소만 가능
+    private static void authorizeStatusChange(Order order, String status) {
+        String email = SecurityUtil.getCurrentUsername();
+        boolean storeOwner = order.getStore().getUser().getEmail().equals(email);
+        boolean customerCancel = order.getUser().getEmail().equals(email)
+                && "CANCEL".equals(status)
+                && order.getStatus() == OrderStatus.ORDER;
+
+        if (!storeOwner && !customerCancel) {
+            throw new AccessDeniedException("not authorized");
+        }
     }
 
     //delete
@@ -138,7 +170,7 @@ public class OrderService {
     private static void authorizeOrderAuthor(Order order) {
         String email = SecurityUtil.getCurrentUsername();
         if (!order.getUser().getEmail().equals(email)) {
-            throw new IllegalArgumentException("not authorized");
+            throw new AccessDeniedException("not authorized");
         }
     }
 }

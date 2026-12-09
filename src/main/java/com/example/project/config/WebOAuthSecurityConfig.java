@@ -9,6 +9,7 @@ import com.example.project.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
@@ -28,13 +29,6 @@ public class WebOAuthSecurityConfig {
     private final TokenProvider tokenProvider;
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserService userService;
-
-    //Swagger Endpoint 활성화
-    private static final String[] AUTH_WHITELIST = {
-            "/api/**", "/graphiql", "/graphql",
-            "/swagger-ui/**", "/api-docs", "/swagger-ui-custom.html",
-            "/v3/api-docs/**", "/api-docs/**", "/swagger-ui.html"
-    };
 
     @Bean
     public WebSecurityCustomizer configure() {
@@ -56,13 +50,26 @@ public class WebOAuthSecurityConfig {
         //헤더를 확인할 커스텀 필터 추가
         http.addFilterBefore(tokenAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class);
 
+        //권한(role)만 여기서 확인하고, 소유자 확인은 서비스에서 한다.
         http.authorizeHttpRequests(authorize -> authorize
-//                .requestMatchers("/test").authenticated() //인증 확인이 된 경우만
-                .requestMatchers(AUTH_WHITELIST).permitAll() //swagger 관련은 다 허용
-                .requestMatchers("/**").permitAll() //인증 안해도 접근 허용
-//                .requestMatchers("/api/token").permitAll()
-                // /api로 들어오는 경로를 인증이 필요하다고 했으니 PostMan에서 테스트가 안되지
-//                .requestMatchers("/api/**").authenticated()
+                //가입, 로그인, 토큰 재발급
+                .requestMatchers(HttpMethod.POST, "/api/users", "/api/login", "/api/token").permitAll()
+                //둘러보기, 장바구니
+                .requestMatchers(HttpMethod.GET, "/api/stores", "/api/store/*", "/api/items", "/api/items/*",
+                        "/api/item/*", "/api/review/*", "/api/articles", "/api/articles/*").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/cart").permitAll()
+                //TODO: 알림은 프런트엔드가 토큰을 보낼 수 있게 된 뒤 가게별로 제한
+                .requestMatchers(HttpMethod.GET, "/api/connect").permitAll()
+
+                .requestMatchers(HttpMethod.GET, "/api/users", "/api/sales").hasRole("ADMIN")
+
+                .requestMatchers(HttpMethod.POST, "/api/store", "/api/items/*").hasRole("STORE")
+                .requestMatchers(HttpMethod.PUT, "/api/store/*", "/api/items/*").hasRole("STORE")
+                .requestMatchers(HttpMethod.DELETE, "/api/store/*", "/api/items/*").hasRole("STORE")
+                .requestMatchers(HttpMethod.GET, "/api/orders/*", "/api/sales/*").hasRole("STORE")
+
+                .requestMatchers("/api/**").authenticated()
+                //API가 아닌 경로(swagger, 업로드 이미지, OAuth 로그인 등)
                 .anyRequest().permitAll());
 
         http.oauth2Login(oauth2 -> oauth2

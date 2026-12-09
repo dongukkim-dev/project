@@ -1,6 +1,8 @@
 package com.example.project.config.jwt;
 
+import com.example.project.domain.Role;
 import com.example.project.domain.User;
+import com.example.project.repository.user.UserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwts;
@@ -24,6 +26,7 @@ import java.util.Set;
 public class TokenProvider {
 
     private final JwtProperties jwtProperties;
+    private final UserRepository userRepository;
 
     public String generateToken(User member, Duration expiredAt) {
         Date now = new Date();
@@ -59,14 +62,19 @@ public class TokenProvider {
     }
 
 
-    //토큰 기반으로 인증 정보를 가져오는 메서드
+    //토큰 기반으로 인증 정보를 가져오는 메서드. 탈퇴했거나 없는 회원이면 null
     public Authentication getAuthentication(String token) {
-        Claims claims = getClaims(token);
-        //최초 가입시 USER로 설정
-        Set<SimpleGrantedAuthority> authorities = Collections.singleton(new SimpleGrantedAuthority("ROLE_USER"));
+        User user = userRepository.findById(getMemberId(token)).orElse(null);
+        if (user == null) {
+            return null;
+        }
+
+        //권한은 DB의 값을 따른다. 값이 없으면 일반 회원
+        Role role = user.getRole() == null ? Role.ROLE_USER : user.getRole();
+        Set<SimpleGrantedAuthority> authorities = Collections.singleton(new SimpleGrantedAuthority(role.name()));
 
         return new UsernamePasswordAuthenticationToken(
-                new org.springframework.security.core.userdetails.User(claims.getSubject(), "", authorities), token, authorities);
+                new org.springframework.security.core.userdetails.User(user.getEmail(), "", authorities), token, authorities);
     }
 
     public Long getMemberId(String token) {

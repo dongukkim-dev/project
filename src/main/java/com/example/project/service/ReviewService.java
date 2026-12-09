@@ -2,7 +2,9 @@ package com.example.project.service;
 
 import com.example.project.config.fileupload.FileUpload;
 import com.example.project.domain.Order;
+import com.example.project.domain.OrderStatus;
 import com.example.project.domain.Review;
+import com.example.project.domain.Role;
 import com.example.project.domain.Store;
 import com.example.project.dto.review.AddReviewRequest;
 import com.example.project.dto.review.ReviewResponse;
@@ -10,9 +12,13 @@ import com.example.project.dto.review.UpdateReviewRequest;
 import com.example.project.repository.ReviewRepository;
 import com.example.project.util.SecurityUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -28,6 +34,17 @@ public class ReviewService {
     @Transactional
     public Review save(long id, MultipartFile file, AddReviewRequest request) {
         Order order = orderService.findById(id);
+
+        //내 주문이고, 배달이 완료됐고, 아직 리뷰가 없어야 한다.
+        if (!order.getUser().getEmail().equals(SecurityUtil.getCurrentUsername())) {
+            throw new AccessDeniedException("not authorized");
+        }
+        if (order.getStatus() != OrderStatus.COMP) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "완료된 주문만 리뷰를 쓸 수 있습니다.");
+        }
+        if (reviewRepository.existsByOrder(order)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 리뷰를 작성한 주문입니다.");
+        }
 
         if (file == null) {
             request.setPicture("");
@@ -66,7 +83,10 @@ public class ReviewService {
         Review review = reviewRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("not found : " + id));
 
-        authorizeReviewAuthor(review);
+        //삭제는 관리자도 가능
+        if (!isAdmin()) {
+            authorizeReviewAuthor(review);
+        }
         reviewRepository.delete(review);
     }
 
@@ -81,7 +101,12 @@ public class ReviewService {
     private static void authorizeReviewAuthor(Review review) {
         String email = SecurityUtil.getCurrentUsername();
         if (!review.getUser().getEmail().equals(email)) {
-            throw new IllegalArgumentException("not authorized");
+            throw new AccessDeniedException("not authorized");
         }
+    }
+
+    private static boolean isAdmin() {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals(Role.ROLE_ADMIN.name()));
     }
 }

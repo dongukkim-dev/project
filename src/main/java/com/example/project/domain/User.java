@@ -78,6 +78,10 @@ public class User extends BaseTimeEntity implements UserDetails {
     //OAuth2 전용 update
     public User update(String name) {
         this.name = name;
+        //role 없이 만들어진 기존 OAuth 가입자 보정
+        if (this.role == null) {
+            this.role = Role.ROLE_USER;
+        }
         return this;
     }
     

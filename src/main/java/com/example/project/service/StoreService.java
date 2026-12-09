@@ -14,6 +14,7 @@ import com.example.project.repository.user.UserRepository;
 import com.example.project.util.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -95,11 +96,25 @@ public class StoreService {
         return store;
     }
 
+    //현재 유저의 가게가 아니면 403
+    @Transactional(readOnly = true)
+    public void requireOwner(long id) {
+        authorizeStoreAuthor(findById(id));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isOwner(long id) {
+        String email = SecurityUtil.getCurrentUsername();
+        return storeRepository.findById(id)
+                .map(store -> store.getUser().getEmail().equals(email))
+                .orElse(false);
+    }
+
     //음식점을 추가한 유저인지 확인
     private static void authorizeStoreAuthor(Store store) {
         String email = SecurityUtil.getCurrentUsername();
         if (!store.getUser().getEmail().equals(email)) {
-            throw new IllegalArgumentException("not authorized");
+            throw new AccessDeniedException("not authorized");
         }
     }
 }

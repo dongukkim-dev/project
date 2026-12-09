@@ -5,6 +5,7 @@ import com.example.project.dto.article.AddArticleRequest;
 import com.example.project.dto.article.UpdateArticleRequest;
 import com.example.project.repository.BlogRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,7 +54,7 @@ public class BlogService {
     private static void authorizeArticleAuthor(Article article) {
         String userName = SecurityContextHolder.getContext().getAuthentication().getName();
         if (!article.getAuthor().equals(userName)) {
-            throw new IllegalArgumentException("not authorized");
+            throw new AccessDeniedException("not authorized");
         }
     }
 
